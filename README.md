@@ -20,7 +20,11 @@ the existing field text with Ctrl+A, types the date, presses Tab, types `rec`,
 presses Enter, presses Tab, and presses Enter again.
 
 After each date search, the bot waits for `showing.png` (up to 60 scans, 0.5 seconds
-apart). This template contains only the static Showing label. Starting at its
+apart). If the counter is not found, the date is recorded as skipped in
+`results.json` and the bot moves to the next date without calling Bedrock or
+attempting downloads. A missing counter on the final date ends the loop normally.
+Missing template files, screenshot failures, and Bedrock errors still stop the bot.
+This template contains only the static Showing label. Starting at its
 top-left, the bot captures exactly **200 x 25 pixels**, without resizing, and saves
 the PNG in `screenshots/`. Crop bounds use the full screenshot's pixel dimensions,
 not the desktop size reported by PyAutoGUI, to avoid coordinate mismatches.
