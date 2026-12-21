@@ -35,7 +35,9 @@ def download_eras(gui, showing_total: int) -> int:
     for page in range(1, page_count + 1):
         coords = require_template("received.png")
         for i in range(1, rows_per_iteration + 1):
-            x, y = coords[0], coords[1] + i * ROW_SPACING
+            ROW_SPACING = 16
+            x,y = coords[1] + 20 + (i - 1) * ROW_SPACING
+            gui.click(coords[0], y)
             screen_width, screen_height = gui.size()
             if not (0 <= x < screen_width and 0 <= y < screen_height):
                 raise RuntimeError(f"ERA row {i} is outside the screen; stopping the bot.")
