@@ -8,7 +8,7 @@ from image_finder import find_button_by_template
 ACTION_DELAY = 0.5
 TYPING_INTERVAL = 0.02
 PAGE_SIZE = 20
-ROW_SPACING = 20
+ROW_SPACING = 17
 
 
 def require_template(filename: str) -> tuple[int, int]:

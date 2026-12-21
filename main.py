@@ -82,7 +82,7 @@ def run_date_flow(gui, start: date, end: date, client: BedrockClient) -> list[di
     while True:
         date_text = current.strftime("%m/%d/%Y")
         print(f"Processing {date_text}")
-        click_template(gui, "look-for.png", x_offset=30)
+        click_template(gui, "look-for.png", x_offset=50)
         gui.hotkey("ctrl", "a")
         gui.write(date_text, interval=TYPING_INTERVAL)
         gui.press("tab")
