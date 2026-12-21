@@ -1,0 +1,71 @@
+import sys
+from pathlib import Path
+import unittest
+from unittest.mock import Mock, call, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import era_download
+
+
+class DownloadTests(unittest.TestCase):
+    def setUp(self):
+        self.gui = Mock()
+        self.gui.size.return_value = (1920, 1080)
+        self.coords = {
+            "received.png": (100, 200),
+            "view.png": (300, 300),
+            "save-as.png": (400, 400),
+            "next-page.png": (500, 500),
+        }
+
+    def test_exact_sequence_and_row_offsets(self):
+        with patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: self.coords[name]) as finder, \
+             patch.object(era_download, "datetime") as clock:
+            clock.now.return_value.strftime.side_effect = ["20261221_123456_123456", "20261221_123501_123456"]
+            count = era_download.download_eras(self.gui, 2)
+        self.assertEqual(count, 2)
+        expected = []
+        for i, filename in enumerate(["20261221_123456_123456", "20261221_123501_123456"], 1):
+            expected += [call.size(), call.click(100, 200 + i * 20), call.press("enter"),
+                         call.click(400, 400), call.hotkey("ctrl", "a"), call.write(filename, interval=0.5),
+                         call.press("enter"), call.press("esc"), call.click(500, 500)]
+        self.assertEqual(self.gui.mock_calls, expected)
+        self.assertEqual([c.args[0] for c in finder.call_args_list],
+                         ["received.png", "view.png", "save-as.png", "next-page.png",
+                          "view.png", "save-as.png", "next-page.png"])
+        self.assertEqual(self.gui.PAUSE, 0.5)
+
+    def test_requested_nested_loop_bounds(self):
+        for total, outer_count, save_count in [(0, 0, 0), (1, 1, 1), (20, 1, 20), (21, 2, 40), (40, 2, 40), (41, 3, 60)]:
+            with self.subTest(total=total), \
+                 patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: self.coords[name]) as finder, \
+                 patch("builtins.print"):
+                self.assertEqual(era_download.download_eras(self.gui, total), save_count)
+                names = [c.args[0] for c in finder.call_args_list]
+                self.assertEqual(names.count("received.png"), outer_count)
+                self.assertEqual(names.count("next-page.png"), save_count)
+
+    def test_missing_view_stops_before_save_or_next_row(self):
+        self.coords["view.png"] = None
+        with patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: self.coords[name]):
+            with self.assertRaisesRegex(RuntimeError, "view.png"):
+                era_download.download_eras(self.gui, 21)
+        self.assertEqual(self.gui.mock_calls, [call.size(), call.click(100, 220), call.press("enter")])
+
+    def test_missing_controls_stop_the_flow(self):
+        for missing in ["received.png", "save-as.png", "next-page.png"]:
+            with self.subTest(missing=missing), \
+                 patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: None if name == missing else self.coords[name]):
+                with self.assertRaisesRegex(RuntimeError, missing):
+                    era_download.download_eras(self.gui, 1)
+
+    def test_offscreen_row_never_clicked(self):
+        self.gui.size.return_value = (1920, 210)
+        with patch.object(era_download, "find_button_by_template", return_value=(100, 200)):
+            with self.assertRaisesRegex(RuntimeError, "outside the screen"):
+                era_download.download_eras(self.gui, 1)
+        self.gui.click.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
