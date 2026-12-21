@@ -16,7 +16,7 @@ PROJECT_DIR = Path(__file__).resolve().parent
 IMAGES_DIR = PROJECT_DIR / "images"
 ACTION_DELAY = 0.5
 REQUIRED_IMAGES = (
-    "practice-home.png", "era.png", "type.png", "showing.png",
+    "practice-home.png", "era.png", "look-for.png", "showing.png",
     "received.png", "view.png", "save-as.png", "next-page.png",
 )
 RESULTS_PATH = PROJECT_DIR / "results.json"
@@ -62,11 +62,11 @@ def wait_for_practice_home() -> None:
         time.sleep(ACTION_DELAY)
 
 
-def click_template(gui, filename: str) -> None:
+def click_template(gui, filename: str, *, x_offset: int = 0) -> None:
     position = find_button_by_template(filename, retry_delay=ACTION_DELAY)
     if position is None:
         raise RuntimeError(f"{filename} was not found on screen; stopping before typing.")
-    gui.click(*position)
+    gui.click(position[0] + x_offset, position[1])
 
 
 def run_date_flow(gui, start: date, end: date, client: BedrockClient) -> list[dict]:
@@ -81,7 +81,7 @@ def run_date_flow(gui, start: date, end: date, client: BedrockClient) -> list[di
     while True:
         date_text = current.strftime("%m/%d/%Y")
         print(f"Processing {date_text}")
-        click_template(gui, "type.png")
+        click_template(gui, "look-for.png", x_offset=30)
         gui.hotkey("ctrl", "a")
         gui.write(date_text, interval=ACTION_DELAY)
         gui.press("tab")
