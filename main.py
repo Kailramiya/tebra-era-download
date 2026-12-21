@@ -15,6 +15,7 @@ from era_download import download_eras
 PROJECT_DIR = Path(__file__).resolve().parent
 IMAGES_DIR = PROJECT_DIR / "images"
 ACTION_DELAY = 0.5
+TYPING_INTERVAL = 0.02
 REQUIRED_IMAGES = (
     "practice-home.png", "era.png", "look-for.png", "showing.png",
     "received.png", "view.png", "save-as.png", "next-page.png",
@@ -83,9 +84,9 @@ def run_date_flow(gui, start: date, end: date, client: BedrockClient) -> list[di
         print(f"Processing {date_text}")
         click_template(gui, "look-for.png", x_offset=30)
         gui.hotkey("ctrl", "a")
-        gui.write(date_text, interval=ACTION_DELAY)
+        gui.write(date_text, interval=TYPING_INTERVAL)
         gui.press("tab")
-        gui.write("rec", interval=ACTION_DELAY)
+        gui.write("rec", interval=TYPING_INTERVAL)
         gui.press("enter")
         gui.press("tab")
         gui.press("enter")
