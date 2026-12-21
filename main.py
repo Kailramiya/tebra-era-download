@@ -8,7 +8,7 @@ import time
 
 from image_finder import find_button_by_template, resolve_reference_path
 from bedrock_client import BedrockClient, DEFAULT_PROXY_URL
-from showing_total import read_showing_total
+from showing_total import ShowingNotFoundError, read_showing_total
 from era_download import download_eras
 
 
@@ -90,10 +90,19 @@ def run_date_flow(gui, start: date, end: date, client: BedrockClient) -> list[di
         gui.press("enter")
         gui.press("tab")
         gui.press("enter")
-        result = read_showing_total(gui, client, current.isoformat())
-        results.append({"date": date_text, **result})
-        RESULTS_PATH.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
-        results[-1]["save_sequences_completed"] = download_eras(gui, result["total"])
+        try:
+            result = read_showing_total(gui, client, current.isoformat())
+        except ShowingNotFoundError:
+            print(f"Skipping {date_text}: showing.png was not found.")
+            results.append({
+                "date": date_text,
+                "status": "skipped",
+                "reason": "showing.png not found",
+            })
+        else:
+            results.append({"date": date_text, **result})
+            RESULTS_PATH.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+            results[-1]["save_sequences_completed"] = download_eras(gui, result["total"])
         RESULTS_PATH.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         if current == end:
             break
