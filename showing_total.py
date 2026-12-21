@@ -22,6 +22,10 @@ TOTAL_PROMPT = (
 )
 
 
+class ShowingNotFoundError(RuntimeError):
+    """The results counter did not appear for the current date."""
+
+
 def parse_total(reply: str) -> int:
     reply = reply.strip()
     if not re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)", reply):
@@ -54,7 +58,7 @@ def capture_showing(gui, date_label: str) -> tuple[bytes, Path]:
 
     position = find_button_by_template("showing.png", threshold=0.9,retries=60, retry_delay=0.5)
     if position is None:
-        raise RuntimeError("showing.png was not found after the date search; stopping.")
+        raise ShowingNotFoundError("showing.png was not found after the date search.")
     template = resolve_reference_path("showing.png")
     if template is None:
         raise FileNotFoundError("Missing showing.png template.")
