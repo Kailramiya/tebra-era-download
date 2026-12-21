@@ -21,7 +21,11 @@ presses Enter, presses Tab, and presses Enter again.
 After each date search, the bot waits for `showing.png` (up to 60 scans, 0.5 seconds
 apart). This template contains only the static Showing label. Starting at its
 top-left, the bot captures exactly **200 x 25 pixels**, without resizing, and saves
-the PNG in `screenshots/`. It sends those same PNG bytes to Bedrock Nova Pro to
+the PNG in `screenshots/`. Crop bounds use the full screenshot's pixel dimensions,
+not the desktop size reported by PyAutoGUI, to avoid coordinate mismatches.
+At the right or bottom edge, the crop shifts inward while retaining its full size
+and the Showing label. The match, screenshot size, and crop box are logged.
+It sends those same PNG bytes to Bedrock Nova Pro to
 read the integer after `of` (for example, `Showing: 1-20 of 2,987` produces `2987`).
 An unreadable, clipped, or invalid answer stops the flow instead of assuming zero.
 Each successful date's total and screenshot path are saved to `results.json`;
