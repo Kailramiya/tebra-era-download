@@ -29,6 +29,26 @@ def parse_total(reply: str) -> int:
     return int(reply.replace(",", ""))
 
 
+def showing_crop_box(position, template_size, screenshot_size) -> tuple[int, int, int, int]:
+    """Keep a full-size crop inside the captured image and include the label."""
+    template_width, template_height = template_size
+    screen_width, screen_height = screenshot_size
+    width, height = CROP_SIZE
+    left = position[0] - template_width // 2
+    top = position[1] - template_height // 2
+    details = f"match={position}, template={template_size}, screenshot={screenshot_size}"
+    if screen_width < width or screen_height < height:
+        raise RuntimeError(f"Screenshot is smaller than the required 200 x 25 crop: {details}")
+    if not (0 < template_width <= width and 0 < template_height <= height):
+        raise RuntimeError(f"Showing template does not fit in the required crop: {details}")
+    if left < 0 or top < 0 or left + template_width > screen_width or top + template_height > screen_height:
+        raise RuntimeError(f"Showing label is outside the captured screenshot: {details}")
+    # Shift inward at the right/bottom edge without shrinking or resizing.
+    left = min(left, screen_width - width)
+    top = min(top, screen_height - height)
+    return left, top, left + width, top + height
+
+
 def capture_showing(gui, date_label: str) -> tuple[bytes, Path]:
     from PIL import Image
 
@@ -39,14 +59,13 @@ def capture_showing(gui, date_label: str) -> tuple[bytes, Path]:
     if template is None:
         raise FileNotFoundError("Missing showing.png template.")
     with Image.open(template) as reference:
-        template_width, template_height = reference.size
-    left = position[0] - template_width // 2
-    top = position[1] - template_height // 2
-    width, height = CROP_SIZE
-    screen_width, screen_height = gui.size()
-    if left < 0 or top < 0 or left + width > screen_width or top + height > screen_height:
-        raise RuntimeError("The full 200 x 25 Showing crop is outside the screen.")
-    screenshot = gui.screenshot(region=(left, top, width, height))
+        template_size = reference.size
+    # Template matching uses screenshot pixels. Use that same pixel space for
+    # bounds and cropping, rather than the potentially different gui.size().
+    desktop = gui.screenshot()
+    box = showing_crop_box(position, template_size, desktop.size)
+    print(f"Showing crop: match={position}, screenshot={desktop.size}, box={box}")
+    screenshot = desktop.crop(box)
     if screenshot.size != CROP_SIZE:
         raise RuntimeError("Screenshot dimensions do not match the required 200 x 25 pixels.")
     buffer = BytesIO()
