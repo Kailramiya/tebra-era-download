@@ -101,7 +101,7 @@ class ShowingFlowTests(unittest.TestCase):
             self.assertIs(actual_gui, gui)
             self.assertIs(actual_client, client)
             self.assertEqual(gui.mock_calls[-5:], [
-                call.press("tab"), call.write("rec", interval=0.5),
+                call.press("tab"), call.write("rec", interval=0.02),
                 call.press("enter"), call.press("tab"), call.press("enter"),
             ])
             return {"total": 2987, "screenshot": f"{day}.png"}
@@ -120,7 +120,7 @@ class ShowingFlowTests(unittest.TestCase):
                              ["era.png", "look-for.png", "look-for.png", "look-for.png"])
             for day in ["02/28/2028", "02/29/2028", "03/01/2028"]:
                 gui.assert_has_calls([
-                    call.click(130, 100), call.hotkey("ctrl", "a"), call.write(day, interval=0.5),
+                    call.click(130, 100), call.hotkey("ctrl", "a"), call.write(day, interval=0.02),
                 ])
             self.assertEqual(json.loads(main.RESULTS_PATH.read_text()), results)
             self.assertEqual(gui.PAUSE, 0.5)
@@ -141,7 +141,7 @@ class ShowingFlowTests(unittest.TestCase):
              patch.object(main, "read_showing_total", side_effect=ValueError("unreadable")):
             with self.assertRaises(ValueError):
                 main.run_date_flow(gui, date(2026, 12, 21), date(2026, 12, 22), Mock())
-        self.assertEqual(gui.write.call_args_list, [call("12/21/2026", interval=0.5), call("rec", interval=0.5)])
+        self.assertEqual(gui.write.call_args_list, [call("12/21/2026", interval=0.02), call("rec", interval=0.02)])
 
     def test_proxy_uses_tebra_license_headers_and_medicares_base64_contract(self):
         client = bedrock_client.BedrockClient("test@example.invalid", "test-only")
