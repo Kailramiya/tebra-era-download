@@ -52,7 +52,7 @@ def showing_crop_box(position, template_size, screenshot_size) -> tuple[int, int
 def capture_showing(gui, date_label: str) -> tuple[bytes, Path]:
     from PIL import Image
 
-    position = find_button_by_template("showing.png", retries=60, retry_delay=0.5)
+    position = find_button_by_template("showing.png", threshold=0.9,retries=60, retry_delay=0.5)
     if position is None:
         raise RuntimeError("showing.png was not found after the date search; stopping.")
     template = resolve_reference_path("showing.png")

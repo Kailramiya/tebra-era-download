@@ -4,7 +4,7 @@ import base64
 from typing import Any
 
 
-BOT_NAME = "tebra-era-download"
+BOT_NAME = "cigna"
 DEFAULT_PROXY_URL = "https://botsmanager.quickintell.com"
 
 
