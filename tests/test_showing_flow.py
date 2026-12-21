@@ -30,8 +30,10 @@ class ShowingFlowTests(unittest.TestCase):
 
     def test_crop_uses_label_top_left_and_exact_size_without_resizing(self):
         gui = Mock()
-        gui.size.return_value = (1920, 1080)
-        shot = gui.screenshot.return_value
+        gui.size.return_value = (1280, 720)
+        desktop = gui.screenshot.return_value
+        desktop.size = (1920, 1080)
+        shot = desktop.crop.return_value
         shot.size = (200, 25)
         shot.save.side_effect = lambda buffer, format: buffer.write(b"captured-png")
         image_module = MagicMock()
@@ -39,18 +41,36 @@ class ShowingFlowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, \
              patch.dict(sys.modules, {"PIL": types.SimpleNamespace(Image=image_module)}), \
              patch.object(showing_total, "SCREENSHOTS_DIR", Path(folder)), \
-             patch.object(showing_total, "find_button_by_template", return_value=(123, 209)), \
+             patch.object(showing_total, "find_button_by_template", return_value=(233, 970)), \
              patch.object(showing_total, "resolve_reference_path", return_value=Path("showing.png")):
             data, path = showing_total.capture_showing(gui, "2026-12-21")
-            gui.screenshot.assert_called_once_with(region=(100, 200, 200, 25))
+            gui.screenshot.assert_called_once_with()
+            gui.size.assert_not_called()
+            desktop.crop.assert_called_once_with((210, 961, 410, 986))
             shot.resize.assert_not_called()
             self.assertEqual(path.read_bytes(), data)
             self.assertEqual(data, b"captured-png")
-            gui.reset_mock()
-            gui.size.return_value = (250, 210)
-            with self.assertRaisesRegex(RuntimeError, "outside the screen"):
-                showing_total.capture_showing(gui, "2026-12-21")
-            gui.screenshot.assert_not_called()
+
+    def test_crop_shifts_inward_at_bottom_and_right_edges(self):
+        for position, expected in [
+            ((233, 1070), (210, 1055, 410, 1080)),
+            ((1893, 970), (1720, 961, 1920, 986)),
+            ((1893, 1070), (1720, 1055, 1920, 1080)),
+        ]:
+            with self.subTest(position=position):
+                box = showing_total.showing_crop_box(position, (47, 19), (1920, 1080))
+                self.assertEqual(box, expected)
+                self.assertEqual((box[2] - box[0], box[3] - box[1]), (200, 25))
+
+    def test_crop_rejects_invalid_matches_and_small_screens(self):
+        for position, dimensions in [
+            ((0, 0), (1920, 1080)),
+            ((1930, 970), (1920, 1080)),
+            ((233, 1090), (1920, 1080)),
+            ((50, 10), (150, 25)),
+        ]:
+            with self.subTest(position=position, dimensions=dimensions), self.assertRaises(RuntimeError):
+                showing_total.showing_crop_box(position, (47, 19), dimensions)
 
     def test_missing_label_does_not_capture(self):
         gui = Mock()
