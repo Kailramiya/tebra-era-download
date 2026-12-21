@@ -1,0 +1,59 @@
+# Tebra ERA Download
+
+Requires Python 3.10+ and an interactive desktop session with Tebra open.
+
+1. Install dependencies: `python -m pip install -r requirements.txt`.
+2. Add `practice-home.png`, `era.png`, `type.png`, `showing.png`, `received.png`,
+   `view.png`, `save-as.png`, and `next-page.png` to `images/`.
+   Use tightly cropped screenshots matching your display scaling.
+3. Set `START_DATE` and `END_DATE` in `.env` using `MM/DD/YYYY`.
+4. Set `TEBRA_LICENSE_EMAIL` and `TEBRA_LICENSE_KEY` in `.env`. The license
+   must allow `tebra-era-download`. `BEDROCK_PROXY_URL` defaults to
+   `https://botsmanager.quickintell.com`, the same service used by Medicare.
+5. Run `python main.py` with Tebra visible.
+
+The bot validates the dates and image files before interacting with the desktop.
+It waits until `practice-home.png` appears, then clicks `era.png` once.
+For each date, including both endpoints, it finds and clicks `type.png`, selects
+the existing field text with Ctrl+A, types the date, presses Tab, types `rec`,
+presses Enter, presses Tab, and presses Enter again.
+
+After each date search, the bot waits for `showing.png` (up to 60 scans, 0.5 seconds
+apart). This template contains only the static Showing label. Starting at its
+top-left, the bot captures exactly **200 x 25 pixels**, without resizing, and saves
+the PNG in `screenshots/`. It sends those same PNG bytes to Bedrock Nova Pro to
+read the integer after `of` (for example, `Showing: 1-20 of 2,987` produces `2987`).
+An unreadable, clipped, or invalid answer stops the flow instead of assuming zero.
+Each successful date's total and screenshot path are saved to `results.json`;
+that file represents the latest run, updated after each successful extraction.
+
+For each date's total, the download flow follows these requested nested loops:
+
+- Outer loop: `1` through `ceil(showing_total / 20)`, inclusive.
+- Inner loop: `i = 1` through `min(20, showing_total)`, inclusive, on every outer iteration.
+
+At the start of each outer iteration, locate `received.png`. Each inner iteration
+clicks `(received_x, received_y + i * 20)`, presses Enter, and requires `view.png`
+to appear. If it does not appear, the entire bot stops. Otherwise, click
+`save-as.png`, replace the filename with `YYYYMMDD_HHMMSS_microseconds`, press
+Enter, press Esc, and click `next-page.png` before incrementing `i`.
+Missing Save As, Received, or Next Page controls also stop the bot.
+
+Next Page is deliberately inside the inner loop, including after its last row.
+The inner bound stays `min(20, showing_total)` for every outer iteration; for
+example, a total of 21 requests two iterations of 20 save sequences. A total of
+zero skips the download flow. The next date starts only after both loops finish.
+`save_sequences_completed` is recorded after the date's loops complete.
+
+Bedrock uses Medicare's licensed proxy contract: `X-License-Key`,
+`X-License-Email`, and `X-Bot-Name` headers, base64-wrapped image bytes, and
+`amazon.nova-pro-v1:0`. License activation happens before desktop actions, with
+one refresh/retry on an HTTP 401. No direct AWS credentials are required.
+
+Actions and typed characters have 0.5-second delays. Image matching uses
+PyAutoGUI `locateOnScreen` with confidence 0.80, as in the Medicare bot.
+ERA and Type searches retry five times; a missing control stops the flow.
+Press Ctrl+C in the terminal or move the mouse to a screen corner to stop.
+
+The save sequence uses the dialog's current destination and default file type.
+It does not yet verify that files were written to disk.
