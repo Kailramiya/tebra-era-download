@@ -109,15 +109,30 @@ class ShowingFlowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, \
              patch.object(main, "RESULTS_PATH", Path(folder) / "results.json"), \
              patch.object(main, "wait_for_practice_home"), \
-             patch.object(main, "find_button_by_template", return_value=(100, 100)), \
+             patch.object(main, "find_button_by_template", return_value=(100, 100)) as finder, \
              patch.object(main, "download_eras", return_value=2987) as downloader, \
              patch.object(main, "read_showing_total", side_effect=read_total) as reader:
             results = main.run_date_flow(gui, date(2028, 2, 28), date(2028, 3, 1), client)
             self.assertEqual([r["date"] for r in results], ["02/28/2028", "02/29/2028", "03/01/2028"])
             self.assertEqual(reader.call_count, 3)
             self.assertEqual(downloader.call_args_list, [call(gui, 2987)] * 3)
+            self.assertEqual([c.args[0] for c in finder.call_args_list],
+                             ["era.png", "look-for.png", "look-for.png", "look-for.png"])
+            for day in ["02/28/2028", "02/29/2028", "03/01/2028"]:
+                gui.assert_has_calls([
+                    call.click(130, 100), call.hotkey("ctrl", "a"), call.write(day, interval=0.5),
+                ])
             self.assertEqual(json.loads(main.RESULTS_PATH.read_text()), results)
             self.assertEqual(gui.PAUSE, 0.5)
+
+    def test_missing_look_for_stops_before_date_entry(self):
+        gui = Mock()
+        with patch.object(main, "wait_for_practice_home"), \
+             patch.object(main, "find_button_by_template", side_effect=[(100, 100), None]):
+            with self.assertRaisesRegex(RuntimeError, "look-for.png"):
+                main.run_date_flow(gui, date(2026, 12, 21), date(2026, 12, 21), Mock())
+        gui.write.assert_not_called()
+        gui.hotkey.assert_not_called()
 
     def test_unreadable_total_stops_before_next_date(self):
         gui = Mock()
