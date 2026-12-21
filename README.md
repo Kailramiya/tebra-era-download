@@ -38,7 +38,7 @@ For each date's total, the download flow follows these requested nested loops:
 - Inner loop: `i = 1` through `min(20, showing_total)`, inclusive, on every outer iteration.
 
 At the start of each outer iteration, locate `received.png`. Each inner iteration
-clicks `(received_x, received_y + i * 20)`, presses Enter, and requires `view.png`
+clicks `(received_x, received_y + 20 + (i - 1) * 16)`, presses Enter, and requires `view.png`
 to appear. If it does not appear, the entire bot stops. Otherwise, click
 `save-as.png`, replace the filename with `YYYYMMDD_HHMMSS_microseconds`, press
 Enter, press Esc, and click `next-page.png` before incrementing `i`.
