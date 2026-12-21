@@ -6,6 +6,7 @@ from image_finder import find_button_by_template
 
 
 ACTION_DELAY = 0.5
+TYPING_INTERVAL = 0.02
 PAGE_SIZE = 20
 ROW_SPACING = 20
 
@@ -46,7 +47,7 @@ def download_eras(gui, showing_total: int) -> int:
             # Include seconds and microseconds so separate saves have distinct names.
             filename = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             gui.hotkey("ctrl", "a")
-            gui.write(filename, interval=ACTION_DELAY)
+            gui.write(filename, interval=TYPING_INTERVAL)
             gui.press("enter")
             gui.press("esc")
             gui.click(*require_template("next-page.png"))
