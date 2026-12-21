@@ -27,7 +27,7 @@ class DownloadTests(unittest.TestCase):
         expected = []
         for i, filename in enumerate(["20261221_123456_123456", "20261221_123501_123456"], 1):
             expected += [call.size(), call.click(100, 200 + i * 20), call.press("enter"),
-                         call.click(400, 400), call.hotkey("ctrl", "a"), call.write(filename, interval=0.5),
+                         call.click(400, 400), call.hotkey("ctrl", "a"), call.write(filename, interval=0.02),
                          call.press("enter"), call.press("esc"), call.click(500, 500)]
         self.assertEqual(self.gui.mock_calls, expected)
         self.assertEqual([c.args[0] for c in finder.call_args_list],
