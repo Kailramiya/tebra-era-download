@@ -26,7 +26,7 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(count, 2)
         expected = []
         for i, filename in enumerate(["20261221_123456_123456", "20261221_123501_123456"], 1):
-            expected += [call.size(), call.click(100, 200 + i * 20), call.press("enter"),
+            expected += [call.size(), call.click(100, 220 + (i - 1) * 16), call.press("enter"),
                          call.click(400, 400), call.hotkey("ctrl", "a"), call.write(filename, interval=0.02),
                          call.press("enter"), call.press("esc"), call.click(500, 500)]
         self.assertEqual(self.gui.mock_calls, expected)
@@ -34,6 +34,13 @@ class DownloadTests(unittest.TestCase):
                          ["received.png", "view.png", "save-as.png", "next-page.png",
                           "view.png", "save-as.png", "next-page.png"])
         self.assertEqual(self.gui.PAUSE, 0.5)
+
+    def test_reported_received_coordinates_click_each_row_once(self):
+        self.coords["received.png"] = (728, 270)
+        with patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: self.coords[name]):
+            self.assertEqual(era_download.download_eras(self.gui, 5), 5)
+        row_clicks = [c for c in self.gui.click.call_args_list if c.args[0] == 728]
+        self.assertEqual(row_clicks, [call(728, y) for y in [290, 306, 322, 338, 354]])
 
     def test_requested_nested_loop_bounds(self):
         for total, outer_count, save_count in [(0, 0, 0), (1, 1, 1), (20, 1, 20), (21, 2, 40), (40, 2, 40), (41, 3, 60)]:
