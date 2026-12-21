@@ -55,7 +55,8 @@ Bedrock uses Medicare's licensed proxy contract: `X-License-Key`,
 `amazon.nova-pro-v1:0`. License activation happens before desktop actions, with
 one refresh/retry on an HTTP 401. No direct AWS credentials are required.
 
-Actions and typed characters have 0.5-second delays. Image matching uses
+Clicks and key presses retain 0.5-second pauses. Dates, `rec`, and filenames
+use a shorter 0.02-second delay per character. Image matching uses
 PyAutoGUI `locateOnScreen` with confidence 0.80, as in the Medicare bot.
 ERA and Look For searches retry five times; a missing control stops the flow.
 Press Ctrl+C in the terminal or move the mouse to a screen corner to stop.
