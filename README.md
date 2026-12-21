@@ -3,7 +3,7 @@
 Requires Python 3.10+ and an interactive desktop session with Tebra open.
 
 1. Install dependencies: `python -m pip install -r requirements.txt`.
-2. Add `practice-home.png`, `era.png`, `type.png`, `showing.png`, `received.png`,
+2. Add `practice-home.png`, `era.png`, `look-for.png`, `showing.png`, `received.png`,
    `view.png`, `save-as.png`, and `next-page.png` to `images/`.
    Use tightly cropped screenshots matching your display scaling.
 3. Set `START_DATE` and `END_DATE` in `.env` using `MM/DD/YYYY`.
@@ -14,7 +14,8 @@ Requires Python 3.10+ and an interactive desktop session with Tebra open.
 
 The bot validates the dates and image files before interacting with the desktop.
 It waits until `practice-home.png` appears, then clicks `era.png` once.
-For each date, including both endpoints, it finds and clicks `type.png`, selects
+For each date, including both endpoints, it finds `look-for.png` and clicks
+30 pixels right of its matched center, at the same Y coordinate. It selects
 the existing field text with Ctrl+A, types the date, presses Tab, types `rec`,
 presses Enter, presses Tab, and presses Enter again.
 
@@ -56,7 +57,7 @@ one refresh/retry on an HTTP 401. No direct AWS credentials are required.
 
 Actions and typed characters have 0.5-second delays. Image matching uses
 PyAutoGUI `locateOnScreen` with confidence 0.80, as in the Medicare bot.
-ERA and Type searches retry five times; a missing control stops the flow.
+ERA and Look For searches retry five times; a missing control stops the flow.
 Press Ctrl+C in the terminal or move the mouse to a screen corner to stop.
 
 The save sequence uses the dialog's current destination and default file type.
