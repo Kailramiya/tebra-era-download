@@ -8,7 +8,8 @@ from image_finder import find_button_by_template
 ACTION_DELAY = 0.5
 TYPING_INTERVAL = 0.02
 PAGE_SIZE = 20
-ROW_SPACING = 17
+ROW_SPACING = 16
+FIRST_ROW_OFFSET = 20
 
 
 def require_template(filename: str) -> tuple[int, int]:
@@ -35,9 +36,8 @@ def download_eras(gui, showing_total: int) -> int:
     for page in range(1, page_count + 1):
         coords = require_template("received.png")
         for i in range(1, rows_per_iteration + 1):
-            ROW_SPACING = 16
-            x,y = coords[1] + 20 + (i - 1) * ROW_SPACING
-            gui.click(coords[0], y)
+            x = coords[0]
+            y = coords[1] + FIRST_ROW_OFFSET + (i - 1) * ROW_SPACING
             screen_width, screen_height = gui.size()
             if not (0 <= x < screen_width and 0 <= y < screen_height):
                 raise RuntimeError(f"ERA row {i} is outside the screen; stopping the bot.")
