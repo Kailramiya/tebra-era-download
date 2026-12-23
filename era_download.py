@@ -44,7 +44,8 @@ def download_eras(gui, showing_total: int) -> int:
     page_count = (showing_total + PAGE_SIZE - 1) // PAGE_SIZE
     completed = 0
     for page in range(1, page_count + 1):
-        rows_per_iteration = min(PAGE_SIZE, showing_total - completed)
+        # Skipped rows still consume a position in the results, not a save count.
+        rows_per_iteration = min(PAGE_SIZE, showing_total - (page - 1) * PAGE_SIZE)
         coords = require_template("received.png")
         for i in range(1, rows_per_iteration + 1):
             x = coords[0]
@@ -57,7 +58,13 @@ def download_eras(gui, showing_total: int) -> int:
             gui.press("enter")
             require_template("view.png")
             time.sleep(SAVE_STEP_DELAY)
-            gui.click(*require_template("save-as.png"))
+            save_coords = find_button_by_template("save-as.png", retry_delay=ACTION_DELAY)
+            if save_coords is None:
+                print(f"Skipping page {page}, row {i}: save-as.png was not found.")
+                gui.press("esc")
+                coords = wait_for_template("received.png")
+                continue
+            gui.click(*save_coords)
             wait_for_template("cancel.png")
             time.sleep(SAVE_STEP_DELAY)
             # Include seconds and microseconds so separate saves have distinct names.
