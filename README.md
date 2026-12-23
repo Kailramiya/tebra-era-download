@@ -46,6 +46,10 @@ clicks `(received_x, received_y + 20 + (i - 1) * 16)`, presses Enter, and requir
 to appear. If it does not appear, the entire bot stops. Otherwise, click
 `save-as.png`, replace the filename with `YYYYMMDD_HHMMSS_microseconds`, press
 Enter, and press Esc before incrementing `i`.
+After Enter → Esc, the bot waits for `received.png` to reappear, polling every
+0.5 seconds. It sends no clicks or keys while waiting and uses the returned
+coordinates for the next row. This wait also runs after the final row before
+changing pages or dates. Press Ctrl+C to stop if the list does not return.
 An additional one-second wait precedes each save step: finding/clicking Save As,
 Ctrl+A and filename entry, and the Enter → Esc sequence. The existing 0.5-second
 action pauses and 0.02-second character interval remain in effect.
