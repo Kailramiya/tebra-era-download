@@ -22,18 +22,17 @@ def require_template(filename: str) -> tuple[int, int]:
 def download_eras(gui, showing_total: int) -> int:
     """Return the number of completed save sequences, not verified files.
 
-    Follow the requested bounds literally: pages 1..ceil(total/20), and
-    rows 1..min(20,total) on every outer iteration. Next Page is clicked
-    after each row's save, including the final row.
+    Process up to 20 remaining rows per page. Click Next Page only after
+    finishing the inner loop, and only when another page remains.
     """
     if type(showing_total) is not int or showing_total < 0:
         raise ValueError("showing_total must be a non-negative integer.")
     gui.FAILSAFE = True
     gui.PAUSE = ACTION_DELAY
     page_count = (showing_total + PAGE_SIZE - 1) // PAGE_SIZE
-    rows_per_iteration = min(PAGE_SIZE, showing_total)
     completed = 0
     for page in range(1, page_count + 1):
+        rows_per_iteration = min(PAGE_SIZE, showing_total - completed)
         coords = require_template("received.png")
         for i in range(1, rows_per_iteration + 1):
             x = coords[0]
@@ -52,7 +51,8 @@ def download_eras(gui, showing_total: int) -> int:
             gui.write(filename, interval=TYPING_INTERVAL)
             gui.press("enter")
             gui.press("esc")
-            gui.click(*require_template("next-page.png"))
             completed += 1
             print(f"Completed save sequence: {filename}")
+        if page < page_count:
+            gui.click(*require_template("next-page.png"))
     return completed
