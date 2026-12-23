@@ -18,7 +18,7 @@ ACTION_DELAY = 0.5
 TYPING_INTERVAL = 0.02
 REQUIRED_IMAGES = (
     "practice-home.png", "era.png", "look-for.png", "showing.png",
-    "received.png", "view.png", "save-as.png", "next-page.png",
+    "received.png", "view.png", "save-as.png", "cancel.png", "next-page.png",
 )
 RESULTS_PATH = PROJECT_DIR / "results.json"
 
