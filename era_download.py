@@ -21,6 +21,16 @@ def require_template(filename: str) -> tuple[int, int]:
     return coords
 
 
+def wait_for_received() -> tuple[int, int]:
+    """Wait for the results list to return after closing a saved report."""
+    print("Waiting for received.png after Enter/Esc. Press Ctrl+C to stop.")
+    while True:
+        coords = find_button_by_template("received.png", retries=1, retry_delay=0)
+        if coords is not None:
+            return coords
+        time.sleep(ACTION_DELAY)
+
+
 def download_eras(gui, showing_total: int) -> int:
     """Return the number of completed save sequences, not verified files.
 
@@ -56,6 +66,7 @@ def download_eras(gui, showing_total: int) -> int:
             time.sleep(SAVE_STEP_DELAY)
             gui.press("enter")
             gui.press("esc")
+            coords = wait_for_received()
             completed += 1
             print(f"Completed save sequence: {filename}")
         if page < page_count:
