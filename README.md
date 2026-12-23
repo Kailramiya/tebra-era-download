@@ -39,18 +39,18 @@ that file represents the latest run, updated after each successful extraction.
 For each date's total, the download flow follows these requested nested loops:
 
 - Outer loop: `1` through `ceil(showing_total / 20)`, inclusive.
-- Inner loop: `i = 1` through `min(20, showing_total)`, inclusive, on every outer iteration.
+- Inner loop: `i = 1` through `min(20, remaining_records)`, inclusive, on each page.
 
 At the start of each outer iteration, locate `received.png`. Each inner iteration
 clicks `(received_x, received_y + 20 + (i - 1) * 16)`, presses Enter, and requires `view.png`
 to appear. If it does not appear, the entire bot stops. Otherwise, click
 `save-as.png`, replace the filename with `YYYYMMDD_HHMMSS_microseconds`, press
-Enter, press Esc, and click `next-page.png` before incrementing `i`.
+Enter, and press Esc before incrementing `i`.
 Missing Save As, Received, or Next Page controls also stop the bot.
 
-Next Page is deliberately inside the inner loop, including after its last row.
-The inner bound stays `min(20, showing_total)` for every outer iteration; for
-example, a total of 21 requests two iterations of 20 save sequences. A total of
+After the inner loop finishes, click `next-page.png` once if another page remains.
+There is no Next Page search or click after the final page. For example, a total
+of 21 processes 20 rows, clicks Next Page once, then processes 1 row. A total of
 zero skips the download flow. The next date starts only after both loops finish.
 `save_sequences_completed` is recorded after the date's loops complete.
 
