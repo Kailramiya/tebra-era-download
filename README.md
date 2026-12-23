@@ -57,7 +57,11 @@ changing pages or dates. Press Ctrl+C to stop if the list does not return.
 An additional one-second wait precedes each save step: finding/clicking Save As,
 Ctrl+A and filename entry, and the Enter → Esc sequence. The existing 0.5-second
 action pauses and 0.02-second character interval remain in effect.
-Missing Save As, Received, or Next Page controls also stop the bot.
+If `save-as.png` is not found after its retries, the bot presses Esc, waits for
+`received.png`, and continues to the next row without entering a filename.
+Skipped rows are not counted in `save_sequences_completed`, but still count
+toward the page's row limit. Missing initial Received or Next Page controls stop
+the bot.
 
 After the inner loop finishes, click `next-page.png` once if another page remains.
 There is no Next Page search or click after the final page. For example, a total
