@@ -18,6 +18,7 @@ class DownloadTests(unittest.TestCase):
             "received.png": (100, 200),
             "view.png": (300, 300),
             "save-as.png": (400, 400),
+            "cancel.png": (450, 450),
             "next-page.png": (500, 500),
         }
 
@@ -36,8 +37,8 @@ class DownloadTests(unittest.TestCase):
                          call.wait(1.0), call.press("enter"), call.press("esc")]
         self.assertEqual(self.gui.mock_calls, expected)
         self.assertEqual([c.args[0] for c in finder.call_args_list],
-                         ["received.png", "view.png", "save-as.png", "received.png",
-                          "view.png", "save-as.png", "received.png"])
+                         ["received.png", "view.png", "save-as.png", "cancel.png", "received.png",
+                          "view.png", "save-as.png", "cancel.png", "received.png"])
         self.assertEqual(self.gui.PAUSE, 0.5)
 
     def test_reported_received_coordinates_click_each_row_once(self):
@@ -99,6 +100,37 @@ class DownloadTests(unittest.TestCase):
             with self.assertRaises(KeyboardInterrupt):
                 era_download.download_eras(self.gui, 21)
         self.assertEqual(self.gui.click.call_args_list, [call(100, 220), call(400, 400)])
+
+    def test_waits_for_cancel_before_selecting_or_typing_filename(self):
+        matches = iter([None, None, (450, 450)])
+
+        def find(name, **kwargs):
+            if name == "cancel.png":
+                self.assertEqual(self.gui.mock_calls[-1], call.click(400, 400))
+                self.gui.hotkey.assert_not_called()
+                self.gui.write.assert_not_called()
+                return next(matches)
+            return self.coords[name]
+
+        with patch.object(era_download, "find_button_by_template", side_effect=find):
+            self.assertEqual(era_download.download_eras(self.gui, 1), 1)
+        self.assertEqual(self.sleep.call_args_list.count(call(0.5)), 2)
+        self.gui.hotkey.assert_called_once_with("ctrl", "a")
+        self.gui.write.assert_called_once()
+        self.assertNotIn(call(450, 450), self.gui.click.call_args_list)
+
+    def test_interrupted_cancel_wait_never_types_filename(self):
+        def find(name, **kwargs):
+            if name == "cancel.png":
+                raise KeyboardInterrupt
+            return self.coords[name]
+
+        with patch.object(era_download, "find_button_by_template", side_effect=find):
+            with self.assertRaises(KeyboardInterrupt):
+                era_download.download_eras(self.gui, 1)
+        self.gui.hotkey.assert_not_called()
+        self.gui.write.assert_not_called()
+        self.assertEqual(self.gui.press.call_args_list, [call("enter")])
 
     def test_missing_view_stops_before_save_or_next_row(self):
         self.coords["view.png"] = None
