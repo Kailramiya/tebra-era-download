@@ -36,8 +36,8 @@ class DownloadTests(unittest.TestCase):
                          call.wait(1.0), call.press("enter"), call.press("esc")]
         self.assertEqual(self.gui.mock_calls, expected)
         self.assertEqual([c.args[0] for c in finder.call_args_list],
-                         ["received.png", "view.png", "save-as.png",
-                          "view.png", "save-as.png"])
+                         ["received.png", "view.png", "save-as.png", "received.png",
+                          "view.png", "save-as.png", "received.png"])
         self.assertEqual(self.gui.PAUSE, 0.5)
 
     def test_reported_received_coordinates_click_each_row_once(self):
@@ -54,7 +54,7 @@ class DownloadTests(unittest.TestCase):
                  patch("builtins.print"):
                 self.assertEqual(era_download.download_eras(self.gui, total), save_count)
                 names = [c.args[0] for c in finder.call_args_list]
-                self.assertEqual(names.count("received.png"), outer_count)
+                self.assertEqual(names.count("received.png"), outer_count + save_count)
                 self.assertEqual(names.count("next-page.png"), max(0, outer_count - 1))
 
     def test_twenty_one_rows_advance_only_after_twenty_saves(self):
@@ -69,6 +69,36 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(actions[boundary + 1:].count(call.press("esc")), 1)
         self.assertEqual(actions[boundary + 1:boundary + 4],
                          [call.size(), call.click(100, 220), call.press("enter")])
+
+    def test_waits_after_escape_and_refreshes_next_row_coordinates(self):
+        returned = iter([None, None, (200, 300), (200, 300)])
+        waiting_actions = []
+
+        def find(name, **kwargs):
+            if name == "received.png" and kwargs.get("retries") == 1:
+                self.assertEqual(self.gui.mock_calls[-2:], [call.press("enter"), call.press("esc")])
+                waiting_actions.append(list(self.gui.mock_calls))
+                return next(returned)
+            return self.coords[name]
+
+        with patch.object(era_download, "find_button_by_template", side_effect=find):
+            self.assertEqual(era_download.download_eras(self.gui, 2), 2)
+        # Missing matches cause no clicks or keystrokes while waiting.
+        self.assertEqual(waiting_actions[0], waiting_actions[1])
+        self.assertEqual(waiting_actions[1], waiting_actions[2])
+        self.assertEqual(self.sleep.call_args_list.count(call(0.5)), 2)
+        self.assertIn(call(200, 336), self.gui.click.call_args_list)
+
+    def test_interrupted_return_wait_does_not_advance(self):
+        def find(name, **kwargs):
+            if name == "received.png" and kwargs.get("retries") == 1:
+                raise KeyboardInterrupt
+            return self.coords[name]
+
+        with patch.object(era_download, "find_button_by_template", side_effect=find):
+            with self.assertRaises(KeyboardInterrupt):
+                era_download.download_eras(self.gui, 21)
+        self.assertEqual(self.gui.click.call_args_list, [call(100, 220), call(400, 400)])
 
     def test_missing_view_stops_before_save_or_next_row(self):
         self.coords["view.png"] = None
