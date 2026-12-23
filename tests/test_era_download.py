@@ -28,11 +28,11 @@ class DownloadTests(unittest.TestCase):
         for i, filename in enumerate(["20261221_123456_123456", "20261221_123501_123456"], 1):
             expected += [call.size(), call.click(100, 220 + (i - 1) * 16), call.press("enter"),
                          call.click(400, 400), call.hotkey("ctrl", "a"), call.write(filename, interval=0.02),
-                         call.press("enter"), call.press("esc"), call.click(500, 500)]
+                         call.press("enter"), call.press("esc")]
         self.assertEqual(self.gui.mock_calls, expected)
         self.assertEqual([c.args[0] for c in finder.call_args_list],
-                         ["received.png", "view.png", "save-as.png", "next-page.png",
-                          "view.png", "save-as.png", "next-page.png"])
+                         ["received.png", "view.png", "save-as.png",
+                          "view.png", "save-as.png"])
         self.assertEqual(self.gui.PAUSE, 0.5)
 
     def test_reported_received_coordinates_click_each_row_once(self):
@@ -43,14 +43,27 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(row_clicks, [call(728, y) for y in [290, 306, 322, 338, 354]])
 
     def test_requested_nested_loop_bounds(self):
-        for total, outer_count, save_count in [(0, 0, 0), (1, 1, 1), (20, 1, 20), (21, 2, 40), (40, 2, 40), (41, 3, 60)]:
+        for total, outer_count, save_count in [(0, 0, 0), (1, 1, 1), (20, 1, 20), (21, 2, 21), (40, 2, 40), (41, 3, 41)]:
             with self.subTest(total=total), \
                  patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: self.coords[name]) as finder, \
                  patch("builtins.print"):
                 self.assertEqual(era_download.download_eras(self.gui, total), save_count)
                 names = [c.args[0] for c in finder.call_args_list]
                 self.assertEqual(names.count("received.png"), outer_count)
-                self.assertEqual(names.count("next-page.png"), save_count)
+                self.assertEqual(names.count("next-page.png"), max(0, outer_count - 1))
+
+    def test_twenty_one_rows_advance_only_after_twenty_saves(self):
+        with patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: self.coords[name]), \
+             patch("builtins.print"):
+            self.assertEqual(era_download.download_eras(self.gui, 21), 21)
+        actions = self.gui.mock_calls
+        transitions = [index for index, action in enumerate(actions) if action == call.click(500, 500)]
+        self.assertEqual(len(transitions), 1)
+        boundary = transitions[0]
+        self.assertEqual(actions[:boundary].count(call.press("esc")), 20)
+        self.assertEqual(actions[boundary + 1:].count(call.press("esc")), 1)
+        self.assertEqual(actions[boundary + 1:boundary + 4],
+                         [call.size(), call.click(100, 220), call.press("enter")])
 
     def test_missing_view_stops_before_save_or_next_row(self):
         self.coords["view.png"] = None
@@ -64,7 +77,7 @@ class DownloadTests(unittest.TestCase):
             with self.subTest(missing=missing), \
                  patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: None if name == missing else self.coords[name]):
                 with self.assertRaisesRegex(RuntimeError, missing):
-                    era_download.download_eras(self.gui, 1)
+                    era_download.download_eras(self.gui, 21 if missing == "next-page.png" else 1)
 
     def test_offscreen_row_never_clicked(self):
         self.gui.size.return_value = (1920, 210)
