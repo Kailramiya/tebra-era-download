@@ -21,11 +21,11 @@ def require_template(filename: str) -> tuple[int, int]:
     return coords
 
 
-def wait_for_received() -> tuple[int, int]:
-    """Wait for the results list to return after closing a saved report."""
-    print("Waiting for received.png after Enter/Esc. Press Ctrl+C to stop.")
+def wait_for_template(filename: str) -> tuple[int, int]:
+    """Wait for a screen to be ready without sending clicks or keystrokes."""
+    print(f"Waiting for {filename}. Press Ctrl+C to stop.")
     while True:
-        coords = find_button_by_template("received.png", retries=1, retry_delay=0)
+        coords = find_button_by_template(filename, retries=1, retry_delay=0)
         if coords is not None:
             return coords
         time.sleep(ACTION_DELAY)
@@ -58,6 +58,7 @@ def download_eras(gui, showing_total: int) -> int:
             require_template("view.png")
             time.sleep(SAVE_STEP_DELAY)
             gui.click(*require_template("save-as.png"))
+            wait_for_template("cancel.png")
             time.sleep(SAVE_STEP_DELAY)
             # Include seconds and microseconds so separate saves have distinct names.
             filename = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -66,7 +67,7 @@ def download_eras(gui, showing_total: int) -> int:
             time.sleep(SAVE_STEP_DELAY)
             gui.press("enter")
             gui.press("esc")
-            coords = wait_for_received()
+            coords = wait_for_template("received.png")
             completed += 1
             print(f"Completed save sequence: {filename}")
         if page < page_count:
