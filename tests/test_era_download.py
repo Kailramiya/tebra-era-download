@@ -9,6 +9,9 @@ import era_download
 
 class DownloadTests(unittest.TestCase):
     def setUp(self):
+        sleep_patch = patch.object(era_download.time, "sleep")
+        self.sleep = sleep_patch.start()
+        self.addCleanup(sleep_patch.stop)
         self.gui = Mock()
         self.gui.size.return_value = (1920, 1080)
         self.coords = {
@@ -19,6 +22,7 @@ class DownloadTests(unittest.TestCase):
         }
 
     def test_exact_sequence_and_row_offsets(self):
+        self.gui.attach_mock(self.sleep, "wait")
         with patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: self.coords[name]) as finder, \
              patch.object(era_download, "datetime") as clock:
             clock.now.return_value.strftime.side_effect = ["20261221_123456_123456", "20261221_123501_123456"]
@@ -27,8 +31,9 @@ class DownloadTests(unittest.TestCase):
         expected = []
         for i, filename in enumerate(["20261221_123456_123456", "20261221_123501_123456"], 1):
             expected += [call.size(), call.click(100, 220 + (i - 1) * 16), call.press("enter"),
-                         call.click(400, 400), call.hotkey("ctrl", "a"), call.write(filename, interval=0.02),
-                         call.press("enter"), call.press("esc")]
+                         call.wait(1.0), call.click(400, 400), call.wait(1.0),
+                         call.hotkey("ctrl", "a"), call.write(filename, interval=0.02),
+                         call.wait(1.0), call.press("enter"), call.press("esc")]
         self.assertEqual(self.gui.mock_calls, expected)
         self.assertEqual([c.args[0] for c in finder.call_args_list],
                          ["received.png", "view.png", "save-as.png",
