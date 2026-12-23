@@ -4,7 +4,7 @@ Requires Python 3.10+ and an interactive desktop session with Tebra open.
 
 1. Install dependencies: `python -m pip install -r requirements.txt`.
 2. Add `practice-home.png`, `era.png`, `look-for.png`, `showing.png`, `received.png`,
-   `view.png`, `save-as.png`, and `next-page.png` to `images/`.
+   `view.png`, `save-as.png`, `cancel.png`, and `next-page.png` to `images/`.
    Use tightly cropped screenshots matching your display scaling.
 3. Set `START_DATE` and `END_DATE` in `.env` using `MM/DD/YYYY`.
 4. Set `TEBRA_LICENSE_EMAIL` and `TEBRA_LICENSE_KEY` in `.env`. The license
@@ -44,8 +44,12 @@ For each date's total, the download flow follows these requested nested loops:
 At the start of each outer iteration, locate `received.png`. Each inner iteration
 clicks `(received_x, received_y + 20 + (i - 1) * 16)`, presses Enter, and requires `view.png`
 to appear. If it does not appear, the entire bot stops. Otherwise, click
-`save-as.png`, replace the filename with `YYYYMMDD_HHMMSS_microseconds`, press
+`save-as.png`, wait for `cancel.png` to appear, replace the filename with
+`YYYYMMDD_HHMMSS_microseconds`, press
 Enter, and press Esc before incrementing `i`.
+The Cancel image confirms the Save As dialog is visible; it is not clicked.
+While waiting, the bot polls every 0.5 seconds and sends no keys. Filename entry
+starts only after Cancel appears and the existing one-second typing-step wait.
 After Enter → Esc, the bot waits for `received.png` to reappear, polling every
 0.5 seconds. It sends no clicks or keys while waiting and uses the returned
 coordinates for the next row. This wait also runs after the final row before
