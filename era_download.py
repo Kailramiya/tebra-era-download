@@ -1,12 +1,14 @@
 """Run the requested nested ERA row/save sequence for one date."""
 
 from datetime import datetime
+import time
 
 from image_finder import find_button_by_template
 
 
 ACTION_DELAY = 0.5
 TYPING_INTERVAL = 0.02
+SAVE_STEP_DELAY = 1.0
 PAGE_SIZE = 20
 ROW_SPACING = 16
 FIRST_ROW_OFFSET = 20
@@ -44,11 +46,14 @@ def download_eras(gui, showing_total: int) -> int:
             gui.click(x, y)
             gui.press("enter")
             require_template("view.png")
+            time.sleep(SAVE_STEP_DELAY)
             gui.click(*require_template("save-as.png"))
+            time.sleep(SAVE_STEP_DELAY)
             # Include seconds and microseconds so separate saves have distinct names.
             filename = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             gui.hotkey("ctrl", "a")
             gui.write(filename, interval=TYPING_INTERVAL)
+            time.sleep(SAVE_STEP_DELAY)
             gui.press("enter")
             gui.press("esc")
             completed += 1
