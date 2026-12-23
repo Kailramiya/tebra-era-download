@@ -140,11 +140,53 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(self.gui.mock_calls, [call.size(), call.click(100, 220), call.press("enter")])
 
     def test_missing_controls_stop_the_flow(self):
-        for missing in ["received.png", "save-as.png", "next-page.png"]:
+        for missing in ["received.png", "next-page.png"]:
             with self.subTest(missing=missing), \
                  patch.object(era_download, "find_button_by_template", side_effect=lambda name, **kw: None if name == missing else self.coords[name]):
                 with self.assertRaisesRegex(RuntimeError, missing):
                     era_download.download_eras(self.gui, 21 if missing == "next-page.png" else 1)
+
+    def test_missing_save_as_escapes_waits_and_continues_next_row(self):
+        save_matches = iter([None, (400, 400)])
+        received_matches = iter([None, (200, 300), (200, 300)])
+
+        def find(name, **kwargs):
+            if name == "save-as.png":
+                return next(save_matches)
+            if name == "received.png" and kwargs.get("retries") == 1:
+                self.assertEqual(self.gui.mock_calls[-1], call.press("esc"))
+                return next(received_matches)
+            return self.coords[name]
+
+        with patch.object(era_download, "find_button_by_template", side_effect=find) as finder:
+            self.assertEqual(era_download.download_eras(self.gui, 2), 1)
+        self.assertEqual(self.gui.mock_calls[:4],
+                         [call.size(), call.click(100, 220), call.press("enter"), call.press("esc")])
+        self.assertEqual(self.gui.click.call_args_list, [call(100, 220), call(200, 336), call(400, 400)])
+        self.gui.write.assert_called_once()
+        self.assertEqual([c.args[0] for c in finder.call_args_list].count("cancel.png"), 1)
+
+    def test_skipped_saves_preserve_partial_page_bounds(self):
+        for skipped_rows in [{1}, {20}, {21}, set(range(1, 22))]:
+            with self.subTest(skipped_rows=skipped_rows):
+                self.gui.reset_mock()
+                attempted = 0
+
+                def find(name, **kwargs):
+                    nonlocal attempted
+                    if name == "save-as.png":
+                        attempted += 1
+                        return None if attempted in skipped_rows else self.coords[name]
+                    return self.coords[name]
+
+                with patch.object(era_download, "find_button_by_template", side_effect=find), patch("builtins.print"):
+                    self.assertEqual(era_download.download_eras(self.gui, 21), 21 - len(skipped_rows))
+                self.assertEqual(attempted, 21)
+                self.assertEqual(self.gui.click.call_args_list.count(call(500, 500)), 1)
+                self.assertEqual(self.gui.write.call_count, 21 - len(skipped_rows))
+                row_clicks = [c for c in self.gui.click.call_args_list if c.args[0] == 100]
+                self.assertEqual(len(row_clicks), 21)
+                self.assertEqual(row_clicks[-1], call(100, 220))
 
     def test_offscreen_row_never_clicked(self):
         self.gui.size.return_value = (1920, 210)
